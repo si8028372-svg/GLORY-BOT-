@@ -3,13 +3,14 @@
 
 # ============================================================
 #       TERMUX SAMI AUTO SETUP & RUNNER
-#       Python • Modules • Git • Auto Clone • Execute
+#       Python | Git | Modules | Repository | Auto Run
 #       Workspace: ~/glory
 # ============================================================
 
 set -Eeuo pipefail
 
-# ---------- Colors ----------
+# ---------------- COLORS ----------------
+
 R="\033[0m"
 B="\033[1m"
 D="\033[2m"
@@ -23,12 +24,16 @@ CYN="\033[0;36m"
 WHT="\033[0;37m"
 BG_G="\033[42m"
 
-# ---------- Configuration ----------
+# ---------------- CONFIGURATION ----------------
+
 WORKSPACE="$HOME/glory"
+
 REPO_URL="https://github.com/si8028372-svg/GLORY-BOT-.git"
+
 REPO_DIR="$WORKSPACE/GLORY-BOT"
 
-# ---------- Helpers ----------
+# ---------------- HELPERS ----------------
+
 ok() {
     echo -e "  ${GRN}${B}✔${R} ${GRN}$1${R}"
 }
@@ -54,11 +59,14 @@ step() {
     echo -e "${D}────────────────────────────────────────────────────${R}"
 }
 
-# ---------- Error Handler ----------
-trap 'fail "Script error on line $LINENO"' ERR
+# ---------------- ERROR HANDLER ----------------
 
-# ---------- Banner ----------
+trap 'fail "Error occurred at line $LINENO"' ERR
+
+# ---------------- BANNER ----------------
+
 banner() {
+
     clear 2>/dev/null || true
 
     echo -e "${CYN}${B}"
@@ -84,14 +92,11 @@ banner
 
 step "[0/5] Preparing Workspace Folder"
 
-if [ -d "$WORKSPACE" ]; then
-    skip "Workspace already exists — $WORKSPACE"
-else
-    mkdir -p "$WORKSPACE"
-    ok "Workspace created"
-fi
+mkdir -p "$WORKSPACE"
 
 cd "$WORKSPACE"
+
+ok "Workspace ready"
 
 info "Working directory: $(pwd)"
 
@@ -102,28 +107,41 @@ info "Working directory: $(pwd)"
 step "[1/5] Storage Permission"
 
 if [ -d "$HOME/storage" ]; then
+
     skip "Storage already configured"
+
 else
-    info "Requesting storage permission..."
 
     if command -v termux-setup-storage >/dev/null 2>&1; then
+
+        info "Requesting storage permission..."
+
         termux-setup-storage
+
         sleep 2
+
         ok "Storage permission requested"
+
     else
-        warn "termux-setup-storage unavailable"
+
+        warn "Storage setup unavailable"
+
     fi
+
 fi
 
 # ============================================================
-# [2/5] PYTHON & GIT
+# [2/5] PYTHON AND GIT
 # ============================================================
 
 step "[2/5] Python Environment"
 
 if ! command -v pkg >/dev/null 2>&1; then
+
     fail "Termux package manager not found"
+
     exit 1
+
 fi
 
 info "Updating package database..."
@@ -131,20 +149,30 @@ info "Updating package database..."
 pkg update -y
 
 if ! command -v python >/dev/null 2>&1; then
+
     info "Installing Python..."
+
     pkg install -y python
+
 else
-    skip "Python already installed — $(python --version)"
+
+    skip "Python already installed"
+
+    python --version
+
 fi
 
 if ! command -v git >/dev/null 2>&1; then
-    info "Installing Git..."
-    pkg install -y git
-else
-    skip "Git already installed"
-fi
 
-python -m pip install --upgrade pip || warn "pip update skipped"
+    info "Installing Git..."
+
+    pkg install -y git
+
+else
+
+    skip "Git already installed"
+
+fi
 
 ok "Python and Git ready"
 
@@ -154,32 +182,49 @@ ok "Python and Git ready"
 
 step "[3/5] Python Modules"
 
+info "Updating pip..."
+
+python -m pip install --upgrade pip
+
 MODULES=(
     "httpx"
     "aiohttp"
     "requests"
     "pycryptodome"
-    "protobuf>=6.30.0"
+    "protobuf>=7.35.1"
     "protobuf-decoder"
     "google-play-scraper"
-    "blackboxprotobuf>=1.0.1"
     "colorama>=0.4.6"
     "urllib3>=2.0.0"
 )
 
 for module in "${MODULES[@]}"; do
 
-    info "Installing/checking $module"
+    info "Installing $module"
 
     if python -m pip install "$module"; then
+
         ok "$module ready"
+
     else
+
         warn "$module installation failed"
+
     fi
 
 done
 
-ok "Module installation completed"
+# Verify protobuf runtime
+
+if python -c "from google.protobuf import runtime_version" >/dev/null 2>&1; then
+
+    ok "Protobuf runtime compatible"
+
+else
+
+    warn "Protobuf runtime compatibility problem"
+
+fi
 
 # ============================================================
 # [4/5] GITHUB REPOSITORY
@@ -195,14 +240,15 @@ if ! git ls-remote "$REPO_URL" HEAD >/dev/null 2>&1; then
 
     fail "Cannot access GitHub repository"
 
-    warn "Check internet connection"
-    warn "Check repository URL"
-    warn "Check repository visibility"
+    warn "Check URL, internet and repository permissions"
 
     exit 1
+
 fi
 
 ok "GitHub repository accessible"
+
+# Remove only the cloned repository directory
 
 if [ -d "$REPO_DIR" ]; then
 
@@ -222,69 +268,134 @@ if git clone --depth 1 "$REPO_URL" "$REPO_DIR"; then
 
 else
 
-    fail "Failed to clone repository"
+    fail "Repository cloning failed"
 
     exit 1
 
 fi
 
+# ============================================================
+# [5/5] APPLICATION RUNNER
+# ============================================================
 
-# ---------- [5/5] RUN APPLICATION ----------
 step "[5/5] Executing Application"
 
-cd "$WORKSPACE/GLORY-BOT"
+# Set exact repository directory
+
+if [ ! -d "$REPO_DIR" ]; then
+
+    fail "Repository directory not found"
+
+    exit 1
+
+fi
+
+cd "$REPO_DIR"
 
 info "Current directory: $(pwd)"
 
-if [ -f "./app.py" ]; then
-    RUN_FILE="./app.py"
-elif [ -f "./main.py" ]; then
-    RUN_FILE="./main.py"
+# Detect entry file
+
+RUN_FILE=""
+
+if [ -f "$PWD/app.py" ]; then
+
+    RUN_FILE="$PWD/app.py"
+
+elif [ -f "$PWD/main.py" ]; then
+
+    RUN_FILE="$PWD/main.py"
+
+elif [ -f "$PWD/bot.py" ]; then
+
+    RUN_FILE="$PWD/bot.py"
+
 else
-    fail "Application file not found"
+
+    fail "Python entry file not found"
+
+    info "Available files:"
+
     ls -la
+
     exit 1
+
 fi
 
-ok "Found application: $RUN_FILE"
+ok "Application found: $(basename "$RUN_FILE")"
 
-# Install requirements
-if [ -f "requirements.txt" ]; then
-    info "Installing requirements..."
+# Install project requirements
 
-    python -m pip install -r requirements.txt || {
-        warn "Requirements installation failed"
+if [ -f "$PWD/requirements.txt" ]; then
+
+    info "Installing requirements.txt..."
+
+    if python -m pip install -r "$PWD/requirements.txt"; then
+
+        ok "Requirements installed"
+
+    else
+
+        fail "Requirements installation failed"
+
         exit 1
-    }
 
-    ok "Requirements installed"
+    fi
+
+else
+
+    skip "requirements.txt not found"
+
 fi
 
+# Verify protobuf
+
+if ! python -c "from google.protobuf import runtime_version" >/dev/null 2>&1; then
+
+    fail "Protobuf runtime is incompatible"
+
+    exit 1
+
+fi
+
+ok "Protobuf runtime verified"
+
+# ============================================================
+# START APPLICATION
+# ============================================================
+
 echo
-echo "============================================"
-echo "       STARTING GLORY APPLICATION"
-echo "============================================"
+
+echo -e "${CYN}${B}════════════════════════════════════════════════════${R}"
+
+echo -e "${BG_G}${B}${WHT}             STARTING GLORY APPLICATION             ${R}"
+
+echo -e "${CYN}${B}════════════════════════════════════════════════════${R}"
+
 echo
+
+info "Workspace: $WORKSPACE"
+
+info "Repository: $REPO_DIR"
+
+info "Python: $(python --version)"
+
+info "Entry file: $RUN_FILE"
+
+echo
+
+# Execute application
 
 python "$RUN_FILE"
 
-# ---------- Start ----------
+# ============================================================
+# FINISHED
+# ============================================================
+
 echo
+
 echo -e "${CYN}${B}════════════════════════════════════════════════════${R}"
-echo -e "${BG_G}${B}${WHT}           ▶ STARTING APPLICATION                  ${R}"
-echo -e "${CYN}${B}════════════════════════════════════════════════════${R}"
-echo
 
-info "Working directory: $(pwd)"
-info "Python version: $(python --version)"
-info "Running: $RUN_FILE"
-
-echo
-
-python "$RUN_FILE"
-
-# ---------- Finished ----------
-echo
-echo -e "${CYN}${B}════════════════════════════════════════════════════${R}"
 ok "Application execution finished"
+
 echo
