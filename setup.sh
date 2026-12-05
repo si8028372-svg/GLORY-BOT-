@@ -244,16 +244,6 @@ if [ -f "app.py" ]; then
 
     RUN_FILE="app.py"
 
-elif [ -f "main.py" ]; then
-
-    RUN_FILE="main.py"
-
-elif [ -f "bot.py" ]; then
-
-    RUN_FILE="bot.py"
-
-else
-
     fail "No supported Python entry file found"
 
     info "Available files:"
