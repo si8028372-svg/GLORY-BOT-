@@ -176,15 +176,15 @@ fi
 
 ok "Python and Git ready"
 
+
 # ============================================================
-# [3/5] PYTHON MODULES
+# [3/5] PYTHON MODULES - TERMUX FIX
 # ============================================================
 
 step "[3/5] Python Modules"
 
-info "Updating pip..."
-
-python -m pip install --upgrade pip
+# Do not upgrade pip in Termux
+skip "Using Termux managed pip"
 
 MODULES=(
     "httpx"
@@ -202,29 +202,23 @@ for module in "${MODULES[@]}"; do
 
     info "Installing $module"
 
-    if python -m pip install "$module"; then
-
+    if python -m pip install --no-cache-dir "$module"; then
         ok "$module ready"
-
     else
-
         warn "$module installation failed"
-
     fi
 
 done
 
-# Verify protobuf runtime
+# Verify Protobuf
 
-if python -c "from google.protobuf import runtime_version" >/dev/null 2>&1; then
-
+if python -c "from google.protobuf import runtime_version"; then
     ok "Protobuf runtime compatible"
-
 else
-
-    warn "Protobuf runtime compatibility problem"
-
+    warn "Protobuf runtime incompatible"
 fi
+
+ok "Module setup completed"
 
 # ============================================================
 # [4/5] GITHUB REPOSITORY
