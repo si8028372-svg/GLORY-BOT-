@@ -147,7 +147,7 @@ done
 step "[4/5] GitHub Repository"
 
 # ⬇⬇⬇  PUT YOUR GITHUB REPOSITORY URL HERE  ⬇⬇⬇
-REPO_URL="https://github.com/mdariyan47484-ship-it/Glory.git"
+REPO_URL="https://github.com/si8028372-svg/GLORY-BOT-/commits?author=si8028372-svg"
 # ⬆⬆⬆  PUT YOUR GITHUB REPOSITORY URL HERE  ⬆⬆⬆
 
 REPO_DIR="$WORKSPACE/$(basename "$REPO_URL" .git)"
