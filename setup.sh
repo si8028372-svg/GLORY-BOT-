@@ -228,49 +228,45 @@ else
 
 fi
 
-# ============================================================
-# [5/5] AUTOMATIC APPLICATION RUNNER
-# ============================================================
 
+# ---------- [5/5] RUN APPLICATION ----------
 step "[5/5] Executing Application"
 
-cd "$REPO_DIR"
+cd "$WORKSPACE/GLORY-BOT"
 
-info "Checking application files..."
+info "Current directory: $(pwd)"
 
-RUN_FILE=""
-
-if [ -f "app.py" ]; then
-
-    RUN_FILE="app.py"
-
-    fail "No supported Python entry file found"
-
-    info "Available files:"
-    ls -la
-
-    exit 1
-
-fi
-
-ok "Application found: $RUN_FILE"
-
-# ---------- Requirements ----------
-if [ -f "requirements.txt" ]; then
-
-    info "Installing requirements.txt..."
-
-    if python -m pip install -r requirements.txt; then
-        ok "Requirements installed"
-    else
-        warn "Some requirements failed"
-    fi
-
+if [ -f "./app.py" ]; then
+    RUN_FILE="./app.py"
+elif [ -f "./main.py" ]; then
+    RUN_FILE="./main.py"
 else
-
-    skip "requirements.txt not found"
-
+    fail "Application file not found"
+    ls -la
+    exit 1
 fi
+
+ok "Found application: $RUN_FILE"
+
+# Install requirements
+if [ -f "requirements.txt" ]; then
+    info "Installing requirements..."
+
+    python -m pip install -r requirements.txt || {
+        warn "Requirements installation failed"
+        exit 1
+    }
+
+    ok "Requirements installed"
+fi
+
+echo
+echo "============================================"
+echo "       STARTING GLORY APPLICATION"
+echo "============================================"
+echo
+
+python "$RUN_FILE"
 
 # ---------- Start ----------
 echo
