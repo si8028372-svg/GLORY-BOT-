@@ -167,7 +167,7 @@ else
 fi
 
 # ---------- [5/5] Run main.py ----------
-step "[5/5] Executing main.py"
+step "[5/5] Executing app.py"
 
 cd "$REPO_DIR"
 
